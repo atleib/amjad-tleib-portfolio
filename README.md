@@ -101,7 +101,7 @@ GitHub OIDC would avoid stored keys, but the AWS free plan blocks IAM identity p
 
 | Variable | Value |
 |---|---|
-| `AWS_REGION` | from bootstrap output (e.g. `us-east-1`) |
+| `AWS_REGION` | from bootstrap output (`us-east-2`; the AWS free plan limits the account to one region) |
 | `TF_STATE_BUCKET` | from bootstrap output |
 | `NOTIFICATION_EMAIL` | where contact-form messages go |
 | `DOMAIN_NAME` | optional, e.g. `amjadtleib.com` (needs a Route 53 hosted zone) |
