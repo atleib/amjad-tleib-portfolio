@@ -76,7 +76,7 @@ resource "aws_cloudfront_distribution" "site" {
   comment             = "${local.name} portfolio"
   default_root_object = "index.html"
   price_class         = "PriceClass_100" # US, Canada, Europe: cheapest
-  aliases             = local.use_domain ? [var.domain_name] : []
+  aliases             = local.use_domain ? [var.domain_name, "www.${var.domain_name}"] : []
 
   origin {
     origin_id                = "s3-site"
