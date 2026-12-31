@@ -15,7 +15,7 @@ terraform {
   # Settings are passed at init time (see README and the GitHub workflow):
   #   terraform init -backend-config="bucket=<TF_STATE_BUCKET>" \
   #                  -backend-config="key=portfolio/main.tfstate" \
-  #                  -backend-config="region=us-east-1" \
+  #                  -backend-config="region=us-east-2" \
   #                  -backend-config="use_lockfile=true"
   backend "s3" {}
 }
@@ -27,7 +27,8 @@ provider "aws" {
   }
 }
 
-# CloudFront only accepts ACM certificates from us-east-1.
+# CloudFront only accepts ACM certificates from us-east-1, so the certificate is
+# created there even though everything else runs in var.aws_region (us-east-2).
 provider "aws" {
   alias  = "us_east_1"
   region = "us-east-1"

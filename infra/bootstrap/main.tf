@@ -1,8 +1,7 @@
 # ------------------------------------------------------------------
 # One-time setup, run locally with your own AWS credentials:
 #   - S3 bucket for Terraform state (used by infra/main)
-#   - GitHub OIDC provider
-#   - IAM roles that GitHub Actions assumes (no AWS keys in GitHub)
+#   - IAM users that GitHub Actions signs in as
 # ------------------------------------------------------------------
 
 terraform {
@@ -61,38 +60,13 @@ resource "aws_s3_bucket_public_access_block" "state" {
   restrict_public_buckets = true
 }
 
-# ---------------- GitHub OIDC ----------------
-
-resource "aws_iam_openid_connect_provider" "github" {
-  url            = "https://token.actions.githubusercontent.com"
-  client_id_list = ["sts.amazonaws.com"]
-}
-
-# Who may assume a role: only this repo, and only from the given GitHub "subject".
-data "aws_iam_policy_document" "github_trust" {
-  for_each = {
-    plan   = "repo:${var.github_repo}:pull_request"
-    deploy = "repo:${var.github_repo}:ref:refs/heads/main"
-  }
-
-  statement {
-    actions = ["sts:AssumeRoleWithWebIdentity"]
-    principals {
-      type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
-    }
-    condition {
-      test     = "StringEquals"
-      variable = "token.actions.githubusercontent.com:aud"
-      values   = ["sts.amazonaws.com"]
-    }
-    condition {
-      test     = "StringEquals"
-      variable = "token.actions.githubusercontent.com:sub"
-      values   = [each.value]
-    }
-  }
-}
+# ---------------- GitHub Actions IAM users ----------------
+# The AWS free plan blocks IAM identity providers, so GitHub OIDC isn't available.
+# Instead, GitHub Actions signs in as one of two IAM users. Create an access key for
+# each in the console and store it as GitHub *environment* secrets (see README):
+#   - plan user   -> "plan" environment       (pull requests, read-only)
+#   - deploy user -> "production" environment  (main branch only)
+# Keys are created by hand, not here, so they never end up in Terraform state.
 
 # Read/write access to the state bucket (plan needs to write the lock file).
 data "aws_iam_policy_document" "state_access" {
@@ -106,34 +80,32 @@ data "aws_iam_policy_document" "state_access" {
   }
 }
 
-# --- Plan role: pull requests. Read-only, so a PR can never change anything. ---
+# --- Plan user: pull requests. Read-only, so a PR can never change anything. ---
 
-resource "aws_iam_role" "plan" {
-  name               = "${var.project_name}-github-plan"
-  assume_role_policy = data.aws_iam_policy_document.github_trust["plan"].json
+resource "aws_iam_user" "plan" {
+  name = "${var.project_name}-github-plan"
 }
 
-resource "aws_iam_role_policy_attachment" "plan_readonly" {
-  role       = aws_iam_role.plan.name
+resource "aws_iam_user_policy_attachment" "plan_readonly" {
+  user       = aws_iam_user.plan.name
   policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
 }
 
-resource "aws_iam_role_policy" "plan_state" {
+resource "aws_iam_user_policy" "plan_state" {
   name   = "terraform-state"
-  role   = aws_iam_role.plan.id
+  user   = aws_iam_user.plan.name
   policy = data.aws_iam_policy_document.state_access.json
 }
 
-# --- Deploy role: pushes to main. Runs terraform apply and uploads the site. ---
-# Terraform has to create IAM roles, Lambda, CloudFront, etc., so this role is broad.
-# It can only be assumed from the main branch of this repo. Tighten it later if you like.
+# --- Deploy user: pushes to main. Runs terraform apply and uploads the site. ---
+# Terraform has to create IAM roles, Lambda, CloudFront, etc., so this user is broad.
+# Its key lives only in the "production" GitHub environment, which only main can use.
 
-resource "aws_iam_role" "deploy" {
-  name               = "${var.project_name}-github-deploy"
-  assume_role_policy = data.aws_iam_policy_document.github_trust["deploy"].json
+resource "aws_iam_user" "deploy" {
+  name = "${var.project_name}-github-deploy"
 }
 
-resource "aws_iam_role_policy_attachment" "deploy_admin" {
-  role       = aws_iam_role.deploy.name
+resource "aws_iam_user_policy_attachment" "deploy_admin" {
+  user       = aws_iam_user.deploy.name
   policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
 }

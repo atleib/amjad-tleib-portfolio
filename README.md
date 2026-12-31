@@ -13,7 +13,7 @@ My personal portfolio site, with About, Work Experience, Projects and Contact se
 | API | API Gateway (HTTP API) + AWS Lambda (Node.js 22, TypeScript) |
 | Data | DynamoDB (contact messages, visitor counter), SES (email notifications) |
 | Infrastructure as code | Terraform (S3 remote state with native locking) |
-| CI/CD | GitHub Actions with OIDC (no long-lived AWS keys) |
+| CI/CD | GitHub Actions (scoped IAM keys in protected environments) |
 | Testing | Vitest + Testing Library (unit), Playwright (end-to-end) |
 
 ## Architecture
@@ -28,7 +28,7 @@ flowchart LR
   contact --> msgs[(DynamoDB: messages)]
   contact --> ses[SES email]
   visits --> stats[(DynamoDB: stats)]
-  gh[GitHub Actions] -- OIDC --> aws[AWS: terraform apply + s3 sync]
+  gh[GitHub Actions] --> aws[AWS: terraform apply + s3 sync]
 ```
 
 ## Project structure
@@ -41,7 +41,7 @@ src/
   lib/api.ts        Calls to the backend API
 public/             Images, resume PDF
 backend/            Lambda handlers (TypeScript, bundled with esbuild)
-infra/bootstrap/    One-time setup: state bucket + GitHub OIDC roles
+infra/bootstrap/    One-time setup: state bucket + GitHub Actions IAM users
 infra/main/         Everything else: S3, CloudFront, API, Lambda, DynamoDB, SES
 tests/unit/         Vitest component tests
 tests/e2e/          Playwright end-to-end tests
@@ -76,9 +76,9 @@ To use the real API locally, copy `.env.example` to `.env.local` and set `NEXT_P
 
 ## Deploying (one-time setup)
 
-Prerequisites: an AWS account, the AWS CLI signed in (`aws configure` or SSO), and Terraform 1.10 or newer.
+Prerequisites: an AWS account and Terraform 1.10 or newer. AWS CloudShell works well, since it is already signed in.
 
-**1. Bootstrap** (creates the state bucket and the roles GitHub Actions uses):
+**1. Bootstrap** (creates the Terraform state bucket and the two IAM users GitHub Actions signs in as):
 
 ```bash
 cd infra/bootstrap
@@ -86,30 +86,35 @@ terraform init
 terraform apply
 ```
 
-If your AWS account already has a GitHub OIDC provider, import it first:
-`terraform import aws_iam_openid_connect_provider.github arn:aws:iam::<ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com`
+**2. Create an access key for each user.** IAM → Users → `amjad-portfolio-github-plan` → Security credentials → Create access key (use case: *Third-party service*). Repeat for `amjad-portfolio-github-deploy`.
 
-**2. Add GitHub repository variables** (Settings → Secrets and variables → Actions → **Variables** tab).
-These aren't secrets: OIDC means no AWS keys are stored in GitHub.
+GitHub OIDC would avoid stored keys, but the AWS free plan blocks IAM identity providers. Each key is limited instead: the plan user is read-only, and the deploy key can only be used from `main`.
+
+**3. Create two GitHub environments** (Settings → Environments):
+
+| Environment | Deployment branches | Secrets |
+|---|---|---|
+| `plan` | any | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` from the **plan** user |
+| `production` | `main` only (Selected branches → `main`) | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` from the **deploy** user |
+
+**4. Add repository variables** (Settings → Secrets and variables → Actions → **Variables** tab). These aren't secret.
 
 | Variable | Value |
 |---|---|
-| `AWS_REGION` | from bootstrap output (e.g. `us-east-1`) |
+| `AWS_REGION` | from bootstrap output (`us-east-2`; the AWS free plan limits the account to one region) |
 | `TF_STATE_BUCKET` | from bootstrap output |
-| `AWS_PLAN_ROLE_ARN` | from bootstrap output |
-| `AWS_DEPLOY_ROLE_ARN` | from bootstrap output |
 | `NOTIFICATION_EMAIL` | where contact-form messages go |
 | `DOMAIN_NAME` | optional, e.g. `amjadtleib.com` (needs a Route 53 hosted zone) |
 
-**3. Push to `main`.** The pipeline tests everything, runs `terraform apply`, builds the site with the API URL, uploads it to S3 and invalidates CloudFront.
+**5. Push to `main`.** The pipeline tests everything, runs `terraform apply`, builds the site with the API URL, uploads it to S3 and invalidates CloudFront.
 
-**4. Verify your email.** On the first apply, SES emails `NOTIFICATION_EMAIL` a verification link. Click it, or contact-form emails won't send.
+**6. Verify your email.** On the first apply, SES emails `NOTIFICATION_EMAIL` a verification link. Click it, or contact-form emails won't send.
 
 ## How the pipeline works
 
 | Event | What runs |
 |---|---|
-| Pull request | Lint, type-check, unit tests, backend tests, e2e tests, `terraform plan` (read-only role; plan shown in the job summary) |
+| Pull request | Lint, type-check, unit tests, backend tests, e2e tests, `terraform plan` (read-only IAM user; plan shown in the job summary) |
 | Push to `main` | All of the above, then `terraform apply`, build, `s3 sync`, CloudFront invalidation |
 
 Hashed build assets (`/_next/static`) are cached for a year; HTML and images are revalidated on every request so updates appear right away.

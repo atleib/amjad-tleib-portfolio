@@ -1,6 +1,6 @@
 name: CI/CD
 
-# Pull requests: test + terraform plan (read-only role).
+# Pull requests: test + terraform plan (read-only IAM user, "plan" environment).
 # Pushes to main: test + terraform apply + build + upload to S3 + CloudFront invalidation.
 on:
   pull_request:
@@ -11,7 +11,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write # lets the job request an OIDC token to assume the AWS role
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -87,6 +86,9 @@ jobs:
     name: Terraform ${{ github.event_name == 'pull_request' && 'plan' || 'apply' }}
     needs: test
     runs-on: ubuntu-latest
+    # Each environment holds its own AWS key: "plan" (read-only) for pull requests,
+    # "production" (deploy) for main. Only main may use "production".
+    environment: ${{ github.event_name == 'pull_request' && 'plan' || 'production' }}
     defaults:
       run:
         working-directory: infra/main
@@ -113,10 +115,11 @@ jobs:
           terraform_version: ${{ env.TF_VERSION }}
           terraform_wrapper: false # so `terraform output -raw` prints clean values
 
-      - name: Configure AWS credentials (OIDC)
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ github.event_name == 'pull_request' && vars.AWS_PLAN_ROLE_ARN || vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ vars.AWS_REGION }}
 
       - name: Terraform init
@@ -161,8 +164,7 @@ jobs:
     needs: infra
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # Note: adding a GitHub "environment" here would change the OIDC subject claim
-    # (repo:...:environment:<name>), so the deploy role's trust policy would need updating too.
+    environment: production
     steps:
       - uses: actions/checkout@v4
 
@@ -178,10 +180,11 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: ${{ needs.infra.outputs.api_url }}
 
-      - name: Configure AWS credentials (OIDC)
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ vars.AWS_REGION }}
 
       - name: Upload to S3
