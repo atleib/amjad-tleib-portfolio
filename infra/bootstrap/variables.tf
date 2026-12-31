@@ -9,9 +9,3 @@ variable "project_name" {
   type        = string
   default     = "amjad-portfolio"
 }
-
-variable "github_repo" {
-  description = "GitHub repository allowed to assume the roles, as owner/name."
-  type        = string
-  default     = "atleib/amjad-tleib-portfolio"
-}
