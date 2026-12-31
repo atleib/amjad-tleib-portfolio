@@ -33,3 +33,4 @@ infra/main/build/
 Thumbs.db
 .vscode/
 .idea/
+/.project
