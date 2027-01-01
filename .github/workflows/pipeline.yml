@@ -1,6 +1,6 @@
 name: CI/CD
 
-# Pull requests: test + terraform plan (read-only IAM user, "plan" environment).
+# Pull requests: test + terraform plan + upload to the preview site (plan IAM user, "plan" environment).
 # Pushes to main: test + terraform apply + build + upload to S3 + CloudFront invalidation.
 on:
   pull_request:
@@ -101,6 +101,9 @@ jobs:
       distribution_id: ${{ steps.out.outputs.distribution_id }}
       api_url: ${{ steps.out.outputs.api_url }}
       site_url: ${{ steps.out.outputs.site_url }}
+      preview_api_url: ${{ steps.preview.outputs.api_url }}
+      preview_bucket: ${{ steps.preview.outputs.preview_bucket }}
+      preview_url: ${{ steps.preview.outputs.preview_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -157,6 +160,65 @@ jobs:
           for name in site_bucket distribution_id api_url site_url; do
             echo "$name=$(terraform output -raw $name)" >> "$GITHUB_OUTPUT"
           done
+
+      # Read from what's already live. Blank until the preview site exists,
+      # in which case the preview job is skipped.
+      - name: Read preview outputs
+        id: preview
+        if: github.event_name == 'pull_request'
+        run: |
+          for name in api_url preview_bucket preview_url; do
+            value=$(terraform output -raw "$name" 2>/dev/null) || value=""
+            echo "$name=$value" >> "$GITHUB_OUTPUT"
+          done
+
+  # ------------------------------------------------------------
+  # Uploads the pull request's site to the preview URL. Open it from the
+  # "View deployment" button on the pull request, or the job summary.
+  preview:
+    name: Deploy preview
+    needs: infra
+    if: github.event_name == 'pull_request' && needs.infra.outputs.preview_bucket != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: plan
+      url: ${{ needs.infra.outputs.preview_url }}
+    # One preview site, so only one upload at a time.
+    concurrency:
+      group: preview
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build site
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: ${{ needs.infra.outputs.preview_api_url }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Upload to the preview bucket
+        env:
+          BUCKET: ${{ needs.infra.outputs.preview_bucket }}
+        run: aws s3 sync out "s3://$BUCKET" --delete --cache-control "no-store"
+
+      - name: Check that it loads
+        env:
+          URL: ${{ needs.infra.outputs.preview_url }}
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --output /dev/null "$URL"
+          echo "Preview: $URL" >> "$GITHUB_STEP_SUMMARY"
 
   # ------------------------------------------------------------
   deploy:
