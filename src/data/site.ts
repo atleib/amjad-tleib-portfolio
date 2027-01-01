@@ -113,8 +113,17 @@ export const site: SiteData = {
       category: "personal",
       display: "link",
       description:
-        "This site. A static Next.js app on S3 + CloudFront, with a serverless contact form and visitor counter. All infrastructure is defined in Terraform and deployed by GitHub Actions.",
-      tech: ["Next.js", "TypeScript", "Tailwind", "AWS Lambda", "DynamoDB", "Terraform", "GitHub Actions"],
+        "This site. A static Next.js app with a serverless backend, running entirely on AWS. All of the infrastructure is written in Terraform, and GitHub Actions handles every deployment.",
+      highlights: [
+        "Hosting: a private S3 bucket served through CloudFront, with Route 53 and ACM for the custom domain and HTTPS.",
+        "Backend: API Gateway and TypeScript Lambda functions power the contact form and visitor counter, using DynamoDB for storage and SES for email.",
+        "Pull requests: each one runs lint, type checks, Vitest and Playwright tests and a Terraform plan, then deploys to a hosted preview site for testing before merge.",
+        "Merging to main: applies the Terraform changes, uploads the new build to S3 and clears the CloudFront cache.",
+      ],
+      tech: [
+        "Next.js", "TypeScript", "Tailwind", "AWS Lambda", "API Gateway", "DynamoDB",
+        "S3", "CloudFront", "Terraform", "GitHub Actions", "Playwright",
+      ],
       links: {
         // Add once deployed: live: "https://your-domain.com",
         github: "https://github.com/atleib/amjad-tleib-portfolio",
