@@ -45,14 +45,15 @@ export function About({ site }: { site: SiteData }) {
         >
           See my work
         </a>
-        <a
-          href={site.resumeUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="rounded-lg border border-accent px-5 py-3 font-semibold text-accent transition hover:-translate-y-0.5 hover:bg-accent/10"
-        >
-          Resume
-        </a>
+        {site.resumeUrl && (
+          <a
+            href={site.resumeUrl}
+            download
+            className="rounded-lg border border-accent px-5 py-3 font-semibold text-accent transition hover:-translate-y-0.5 hover:bg-accent/10"
+          >
+            Resume
+          </a>
+        )}
       </div>
     </section>
   );

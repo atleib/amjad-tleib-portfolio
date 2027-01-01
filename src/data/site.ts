@@ -54,7 +54,8 @@ export interface SiteData {
   tagline: string;
   about: string[];
   skills: string[];
-  resumeUrl: string;
+  /** Path under /public. Leave out to hide the Resume button. */
+  resumeUrl?: string;
   profileImage: string;
   experience: Job[];
   projects: Project[];
@@ -83,8 +84,8 @@ export const site: SiteData = {
     "AWS", "Terraform", "Docker", "GitHub Actions",
   ],
 
-  // PLACEHOLDER: put your resume PDF at public/Amjad_Tleib_Resume.pdf
-  resumeUrl: "/Amjad_Tleib_Resume.pdf",
+  // Uncomment once public/Amjad_Tleib_Resume.docx exists. The Resume button is hidden until then.
+  // resumeUrl: "/Amjad_Tleib_Resume.docx",
   profileImage: "/profile.jpg",
 
   experience: [
@@ -145,7 +146,7 @@ export const site: SiteData = {
       category: "personal",
       display: "link",
       description:
-        "A Python web service that analyzes a user's Spotify playlists, retrieving the metadata from the Spotify API through Spotipy and aggregating it with Apache Spark map/reduce operations. Deployed on Google App Engine.",
+        "A Python web service that analyzes a user's Spotify playlists, retrieving the metadata from the Spotify API through Spotipy and aggregating it with Apache Spark map/reduce operations. Originally deployed on Google App Engine.",
       tech: ["Python", "Apache Spark", "Google App Engine"],
       links: {
         github: "https://github.com/atleib/spotify_project",
@@ -156,12 +157,12 @@ export const site: SiteData = {
       category: "work",
       display: "text",
       description:
-	  	"Modernized a legacy PHP application with a React UI and refactored business workflows into a reusable, maintainable component architecture, that would be used by specialists for client setsup. " + 
+	  	"Modernized a legacy PHP application with a React UI and refactored business workflows into a reusable, maintainable component architecture, that would be used by specialists for client setups. " + 
 		"Engineered RESTful APIs and system integrations that improved data exchange between internal applications.",
       highlights: [
         "Reduced setup times by 16% and increased operational efficiency for client onboarding by designing and implementing a rewrite of the client delivery setup process.",
         "Redesigned and consolidated legacy large-scale relational schemas for a 500K+ record paycheck delivery system, establishing a cleaner data model for future scaling.",
-		"Slow rolled the feature to thousands of clients through feature flag system, still maintaining the legacy functionality.",
+		"Gradually rolled out the feature to thousands of clients through a feature flag system, while still maintaining the legacy functionality.",
       ],
       tech: ["PHP", "React", "MySQL"],
       note: "Internal project. Code and screenshots aren't public.",
