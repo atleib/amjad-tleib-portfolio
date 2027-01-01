@@ -17,3 +17,13 @@ output "api_url" {
   description = "Base URL of the API. Used as NEXT_PUBLIC_API_URL."
   value       = aws_apigatewayv2_api.api.api_endpoint
 }
+
+output "preview_url" {
+  description = "Where pull requests are previewed. Empty when there's no custom domain."
+  value       = local.use_domain ? "https://${local.preview_domain}" : ""
+}
+
+output "preview_bucket" {
+  description = "S3 bucket pull request previews are uploaded to. Empty when there's no custom domain."
+  value       = local.use_domain ? aws_s3_bucket.preview[0].bucket : ""
+}
