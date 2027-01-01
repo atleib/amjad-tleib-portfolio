@@ -27,6 +27,7 @@ flowchart LR
   apigw --> visits[Lambda: visits]
   contact --> msgs[(DynamoDB: messages)]
   contact --> ses[SES email]
+  contact -. failures .-> alarm[CloudWatch alarm + SNS]
   visits --> stats[(DynamoDB: stats)]
   gh[GitHub Actions] --> aws[AWS: terraform apply + s3 sync]
 ```
@@ -108,7 +109,7 @@ GitHub OIDC would avoid stored keys, but the AWS free plan blocks IAM identity p
 
 **5. Push to `main`.** The pipeline tests everything, runs `terraform apply`, builds the site with the API URL, uploads it to S3 and invalidates CloudFront.
 
-**6. Verify your email.** On the first apply, SES emails `NOTIFICATION_EMAIL` a verification link. Click it, or contact-form emails won't send.
+**6. Confirm two emails.** On the first apply, `NOTIFICATION_EMAIL` gets a verification link from SES (needed for contact-form emails) and a subscription confirmation from SNS (needed for failure alerts). Click both.
 
 ## How the pipeline works
 
@@ -118,6 +119,10 @@ GitHub OIDC would avoid stored keys, but the AWS free plan blocks IAM identity p
 | Push to `main` | All of the above, then `terraform apply`, build, `s3 sync`, CloudFront invalidation |
 
 Hashed build assets (`/_next/static`) are cached for a year; HTML and images are revalidated on every request so updates appear right away.
+
+## When the contact form fails
+
+A message counts as sent once it's saved to DynamoDB, so a failed notification email never shows the visitor an error. Instead, a CloudWatch alarm emails `NOTIFICATION_EMAIL` through SNS. The message itself is in the `amjad-portfolio-messages` table.
 
 ## Costs
 
