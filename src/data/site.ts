@@ -10,7 +10,7 @@ export type ProjectCategory = "personal" | "work";
 /**
  * How a project card is displayed:
  * - "link":       text + buttons to a live site and/or GitHub
- * - "screenshot": text + an image (click to enlarge); links optional
+ * - "screenshot": text + one or more images (click to enlarge); links optional
  * - "text":       text only, for work projects that can't be shown or linked
  */
 export type ProjectDisplay = "link" | "screenshot" | "text";
@@ -20,6 +20,12 @@ export interface ProjectLinks {
   github?: string;
 }
 
+export interface Screenshot {
+  /** Path under /public, e.g. "/projects/easy-events-calendar.png" */
+  src: string;
+  alt: string;
+}
+
 export interface Project {
   name: string;
   category: ProjectCategory;
@@ -27,9 +33,8 @@ export interface Project {
   description: string;
   tech: string[];
   highlights?: string[];
-  /** Path under /public, e.g. "/projects/easy-events.svg" (display: "screenshot") */
-  image?: string;
-  imageAlt?: string;
+  /** For display: "screenshot". The first one is shown on the card; all can be browsed enlarged. */
+  images?: Screenshot[];
   links?: ProjectLinks;
   /** Small note under text-only cards, e.g. why there's no code or screenshot */
   note?: string;
@@ -74,13 +79,13 @@ export const site: SiteData = {
 
   skills: [
     "React", "Next.js", "TypeScript", "Tailwind CSS", "PHP", "C#", "Python",
-    "SQL", "MySQL", "DynamoDB", "AWS", "Terraform", "Docker", "GitHub Actions",
+    "Java", "Spring Boot", "Angular", "SQL", "MySQL", "PostgreSQL", "DynamoDB",
+    "AWS", "Terraform", "Docker", "GitHub Actions",
   ],
 
   // PLACEHOLDER: put your resume PDF at public/Amjad_Tleib_Resume.pdf
   resumeUrl: "/Amjad_Tleib_Resume.pdf",
-  // PLACEHOLDER: replace public/profile.svg with your photo (e.g. public/profile.jpg)
-  profileImage: "/profile.svg",
+  profileImage: "/profile.jpg",
 
   experience: [
     {
@@ -90,11 +95,14 @@ export const site: SiteData = {
       dates: "June 2023 – May 2026",
       // PLACEHOLDER: replace with your real accomplishments (numbers help!)
       highlights: [
-        "Built and maintained payroll features used by [X] client companies.",
-        "Improved [process/query/page] performance by [X]% by [what you did].",
-        "Collaborated with QA, product and other dev teams to ship [feature].",
+        "Cut query runtime by 28% by optimizing existing SQL queries and engineered efficient new queries over large payroll datasets.",
+        "Improved payroll data accuracy from 81% to 94% by constructing and executing a high-volume data fix involving 10,000+ records.",
+		"Reduced support tickets by 17% by investigating and communicating with Product, Support, and QA to resolve client-impacting issues.",
+		"Owned 8 payroll configuration modules (including taxes, earnings, deductions, and their templates) as owner of the core platform (PHP, React, MySQL, RESTful APIs).",
+		"Implemented role-based access control (RBAC) that determined which data and features each client user could view or use.",
+		"Built C#/.NET internal APIs powering the Minimum Wage configuration page in the company maintenance module of a PHP MVC application.",
       ],
-      tech: ["PHP", "React", "TypeScript", "MySQL"],
+      tech: ["PHP", "React", "TypeScript", "MySQL", "C#", ".NET", "Splunk"],
     },
   ],
 
@@ -116,43 +124,66 @@ export const site: SiteData = {
       category: "personal",
       display: "screenshot",
       description:
-        "A calendar and event-planning app, originally built in JavaFX and now being rebuilt as a Spring Boot API with an Angular frontend.",
-      tech: ["Java", "Spring Boot", "Angular", "MySQL"],
-      // PLACEHOLDER: replace with a real screenshot
-      image: "/projects/easy-events.svg",
-      imageAlt: "Easy Events calendar view",
+        "A personal calendar app that began as a JavaFX class project. I rebuilt it as a Spring Boot REST API with an installable Angular web app and a JavaFX desktop client, all sharing one backend.",
+      highlights: [
+        "Replaced plain-text file storage with PostgreSQL, and added BCrypt password hashing and JWT logins so users only see their own events.",
+        "Runs on AWS EC2 with Docker Compose, with automatic HTTPS through Caddy.",
+        "Deploys itself: the server picks up new commits on main once their GitHub Actions checks pass.",
+      ],
+      tech: ["Java", "Spring Boot", "Angular", "TypeScript", "PostgreSQL", "JavaFX", "Docker", "AWS EC2", "GitHub Actions"],
+      images: [
+        { src: "/projects/easy-events-calendar.png", alt: "Easy Events month calendar with the selected day's events" },
+        { src: "/projects/easy-events-login.png", alt: "Easy Events login screen" },
+      ],
       links: {
+        live: "https://easyevents.amjadtleib.com",
         github: "https://github.com/atleib/easy-events-calendar",
       },
     },
     {
-      name: "Payroll Feature Project",
+      name: "Spotify Playlist Analytics",
+      category: "personal",
+      display: "link",
+      description:
+        "A Python web service that analyzes a user's Spotify playlists, retrieving the metadata from the Spotify API through Spotipy and aggregating it with Apache Spark map/reduce operations. Deployed on Google App Engine.",
+      tech: ["Python", "Apache Spark", "Google App Engine"],
+      links: {
+        github: "https://github.com/atleib/spotify_project",
+      },
+    },
+    {
+      name: "Redesign Delivery",
       category: "work",
       display: "text",
-      // PLACEHOLDER: what you built, the problem it solved and the result.
       description:
-        "Designed and built [feature] for Paycom's payroll platform, which [what it does] for [who uses it].",
+	  	"Modernized a legacy PHP application with a React UI and refactored business workflows into a reusable, maintainable component architecture, that would be used by specialists for client setsup. " + 
+		"Engineered RESTful APIs and system integrations that improved data exchange between internal applications.",
       highlights: [
-        "Reduced [manual step / processing time] by [X]%.",
-        "Worked with [teams] to roll it out to [X] clients.",
+        "Reduced setup times by 16% and increased operational efficiency for client onboarding by designing and implementing a rewrite of the client delivery setup process.",
+        "Redesigned and consolidated legacy large-scale relational schemas for a 500K+ record paycheck delivery system, establishing a cleaner data model for future scaling.",
+		"Slow rolled the feature to thousands of clients through feature flag system, still maintaining the legacy functionality.",
       ],
       tech: ["PHP", "React", "MySQL"],
       note: "Internal project. Code and screenshots aren't public.",
     },
     {
-      name: "Another Work Project",
+      name: "Payroll Tax Compliance",
       category: "work",
       display: "text",
-      description: "PLACEHOLDER: a short summary of another project you're proud of.",
-      tech: ["C#", "SQL"],
+      description:
+        "Led development of payroll compliance enhancements for new federal tax legislation, implementing functionality across React-based applications and legacy platforms.",
+      highlights: [
+        "Reduced manual intervention by 50% by building an asynchronous background job that evaluated earnings configurations and automatically updated eligibility statuses based on the newly added fields, ensuring payroll accuracy for thousands of clients.",
+      ],
+      tech: ["React", "PHP"],
       note: "Internal project. Code and screenshots aren't public.",
     },
   ],
 
   // PLACEHOLDER: fill in real values
   contact: {
-    email: "your.email@example.com",
-    linkedin: "https://www.linkedin.com/in/PLACEHOLDER",
+    email: "atleib2001@gmail.com",
+    linkedin: "https://www.linkedin.com/in/atleib",
     github: "https://github.com/atleib",
     location: "Dallas, TX",
   },

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Project, ProjectCategory } from "@/data/site";
+import type { Project, ProjectCategory, Screenshot } from "@/data/site";
 import { ProjectCard } from "./ProjectCard";
 import { SectionTitle, container } from "./ui";
 
@@ -15,15 +15,24 @@ const filters: { value: Filter; label: string }[] = [
 
 export function Projects({ projects }: { projects: Project[] }) {
   const [filter, setFilter] = useState<Filter>("all");
-  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
+  const [lightbox, setLightbox] = useState<{ images: Screenshot[]; index: number } | null>(null);
+
+  /** Moves through the open project's images, wrapping around at either end. */
+  const step = (by: number) =>
+    setLightbox((l) => l && { ...l, index: (l.index + by + l.images.length) % l.images.length });
 
   useEffect(() => {
     if (!lightbox) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setLightbox(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightbox(null);
+      if (e.key === "ArrowLeft") step(-1);
+      if (e.key === "ArrowRight") step(1);
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [lightbox]);
 
+  const current = lightbox?.images[lightbox.index];
   const visible = filter === "all" ? projects : projects.filter((p) => p.category === filter);
 
   return (
@@ -50,15 +59,15 @@ export function Projects({ projects }: { projects: Project[] }) {
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {visible.map((p) => (
-          <ProjectCard key={p.name} project={p} onOpenImage={(src, alt) => setLightbox({ src, alt })} />
+          <ProjectCard key={p.name} project={p} onOpenImages={(images) => setLightbox({ images, index: 0 })} />
         ))}
       </div>
 
-      {lightbox && (
+      {lightbox && current && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={lightbox.alt}
+          aria-label={current.alt}
           onClick={() => setLightbox(null)}
           className="fixed inset-0 z-[100] flex items-center justify-center bg-[#030712]/90 p-8"
         >
@@ -73,11 +82,27 @@ export function Projects({ projects }: { projects: Project[] }) {
           {/* Plain <img> so the enlarged image keeps its natural size. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={lightbox.src}
-            alt={lightbox.alt}
+            src={current.src}
+            alt={current.alt}
             onClick={(e) => e.stopPropagation()}
             className="max-h-[90vh] max-w-[95vw] rounded-lg"
           />
+          {lightbox.images.length > 1 && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-4 rounded-full border border-line bg-surface px-4 py-1.5 font-mono text-sm text-ink"
+            >
+              <button type="button" aria-label="Previous screenshot" onClick={() => step(-1)} className="px-2 hover:text-accent">
+                ←
+              </button>
+              <span aria-live="polite">
+                {lightbox.index + 1} / {lightbox.images.length}
+              </span>
+              <button type="button" aria-label="Next screenshot" onClick={() => step(1)} className="px-2 hover:text-accent">
+                →
+              </button>
+            </div>
+          )}
         </div>
       )}
     </section>

@@ -55,7 +55,7 @@ Everything on the page comes from `src/data/site.ts`. Each project has a `displa
 | `display` | Use for |
 |---|---|
 | `link` | Projects with a live site and/or GitHub repo |
-| `screenshot` | Projects with an image (click to enlarge) |
+| `screenshot` | Projects with one or more images (click to enlarge and browse) |
 | `text` | Work projects that can't be shown or linked |
 
 ## Local development

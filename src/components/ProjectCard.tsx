@@ -1,19 +1,19 @@
 import Image from "next/image";
-import type { Project } from "@/data/site";
+import type { Project, Screenshot } from "@/data/site";
 import { ExternalIcon, GitHubIcon, LockIcon } from "./icons";
 import { Bullets, Tags } from "./ui";
 
 interface Props {
   project: Project;
-  /** Called when a screenshot is clicked, to open it larger. */
-  onOpenImage?: (src: string, alt: string) => void;
+  /** Called when the screenshot is clicked, to browse the project's images enlarged. */
+  onOpenImages?: (images: Screenshot[]) => void;
 }
 
-export function ProjectCard({ project: p, onOpenImage }: Props) {
+export function ProjectCard({ project: p, onOpenImages }: Props) {
   const isWork = p.category === "work";
-  const showImage = p.display === "screenshot" && p.image;
+  const images = p.display === "screenshot" ? (p.images ?? []) : [];
+  const cover = images[0];
   const showNote = p.display === "text" && p.note;
-  const alt = p.imageAlt ?? p.name;
 
   return (
     <article
@@ -23,16 +23,16 @@ export function ProjectCard({ project: p, onOpenImage }: Props) {
         p.display === "text" ? "border-l-[3px] border-l-work" : ""
       }`}
     >
-      {showImage && (
+      {cover && (
         <button
           type="button"
-          onClick={() => onOpenImage?.(p.image!, alt)}
-          aria-label={`Enlarge screenshot of ${p.name}`}
+          onClick={() => onOpenImages?.(images)}
+          aria-label={`Enlarge ${images.length > 1 ? "screenshots" : "screenshot"} of ${p.name}`}
           className="block cursor-zoom-in border-b border-line bg-surface-2"
         >
           <Image
-            src={p.image!}
-            alt={alt}
+            src={cover.src}
+            alt={cover.alt}
             width={1280}
             height={720}
             className="aspect-video w-full object-cover transition-opacity hover:opacity-85"
