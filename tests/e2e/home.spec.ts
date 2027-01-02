@@ -75,6 +75,24 @@ test("opens details by clicking anywhere on a card, and enlarges its screenshots
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test("keeps the close button in reach while the details scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 500 }); // short enough to need scrolling
+  await page.getByRole("button", { name: "Details about Portfolio Website" }).click();
+  const details = page.getByRole("dialog");
+  const close = details.getByRole("button", { name: "Close" });
+  const before = await close.boundingBox();
+
+  const scrolled = await details.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop;
+  });
+  expect(scrolled).toBeGreaterThan(0);
+  expect(await close.boundingBox()).toEqual(before);
+
+  await close.click();
+  await expect(details).toBeHidden();
+});
+
 test("links on a card don't open its details", async ({ page }) => {
   const card = page.getByTestId("project-card").first();
   const [popup] = await Promise.all([

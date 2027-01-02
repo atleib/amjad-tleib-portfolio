@@ -72,21 +72,27 @@ export function ProjectDetails({ project: p, onClose, onOpenImage, covered = fal
         onClick={(e) => e.stopPropagation()}
         className="relative flex max-h-full w-full max-w-2xl flex-col overflow-y-auto rounded-xl border border-line bg-surface p-6 outline-none sm:p-8"
       >
-        <button
-          type="button"
-          aria-label="Close"
-          onClick={onClose}
-          className="absolute top-3 right-5 text-3xl leading-none text-muted hover:text-ink"
-        >
-          ×
-        </button>
+        {/* Stays at the top while the rest scrolls under it. The negative margins
+            and offsets cancel out the pop-up's padding. */}
+        <header className="sticky -top-6 z-10 -mx-6 -mt-6 flex shrink-0 items-start justify-between gap-4 border-b border-line bg-surface px-6 py-4 sm:-top-8 sm:-mx-8 sm:-mt-8 sm:px-8">
+          <div className="flex flex-col">
+            <CategoryBadge category={p.category} />
+            <h3 id="project-details-title" className="mt-2 text-2xl font-semibold">
+              {p.name}
+            </h3>
+          </div>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+            className="-mr-2 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center text-3xl leading-none text-muted transition-colors hover:text-ink"
+          >
+            ×
+          </button>
+        </header>
 
-        <CategoryBadge category={p.category} />
-        <h3 id="project-details-title" className="mt-2.5 pr-8 text-2xl font-semibold">
-          {p.name}
-        </h3>
         {p.images && (
-          <div className="mt-4 flex h-28 gap-3 sm:h-44">
+          <div className="mt-5 flex h-28 shrink-0 gap-3 sm:h-44">
             {p.images.map((image, i) => (
               <button
                 key={image.src}
