@@ -30,6 +30,25 @@ test("filters projects", async ({ page }) => {
   }
 });
 
+test("slides through the projects", async ({ page }) => {
+  const projects = page.locator("#projects");
+  const cards = projects.getByTestId("project-card");
+  const next = projects.getByRole("button", { name: "Next", exact: true });
+  await cards.first().scrollIntoViewIfNeeded();
+  await expect(cards.last()).not.toBeInViewport();
+
+  while (await next.isEnabled()) {
+    await next.click();
+    await page.waitForTimeout(700); // let the slide settle
+  }
+  await expect(cards.last()).toBeInViewport();
+  await expect(cards.first()).not.toBeInViewport();
+
+  // Changing the filter goes back to the start.
+  await projects.getByRole("button", { name: "Personal", exact: true }).click();
+  await expect(cards.first()).toBeInViewport();
+});
+
 test("opens a screenshot in the lightbox", async ({ page }) => {
   await page.getByRole("button", { name: /enlarge screenshot/i }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible();

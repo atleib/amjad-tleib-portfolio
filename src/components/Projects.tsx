@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Project, ProjectCategory, Screenshot } from "@/data/site";
+import { Carousel } from "./Carousel";
 import { ProjectCard } from "./ProjectCard";
 import { SectionTitle, container } from "./ui";
 
@@ -12,6 +13,14 @@ const filters: { value: Filter; label: string }[] = [
   { value: "personal", label: "Personal" },
   { value: "work", label: "Work" },
 ];
+
+/** Projects with more content get wider cards, so the cards end up closer in height. */
+function cardWidth({ description, highlights = [], display }: Project) {
+  const characters = [description, ...highlights].join("").length;
+  const screenshot = display === "screenshot" ? 5 : 0;
+  const rem = Math.min(36, Math.max(20, 14 + characters / 32 + screenshot));
+  return `min(85vw, ${rem.toFixed(1)}rem)`;
+}
 
 export function Projects({ projects }: { projects: Project[] }) {
   const [filter, setFilter] = useState<Filter>("all");
@@ -39,29 +48,35 @@ export function Projects({ projects }: { projects: Project[] }) {
     <section id="projects" className={`${container} pt-20 pb-10`}>
       <SectionTitle index="02">Projects</SectionTitle>
 
-      <div className="mb-7 flex flex-wrap gap-2" role="group" aria-label="Filter projects">
-        {filters.map((f) => (
-          <button
-            key={f.value}
-            type="button"
-            aria-pressed={filter === f.value}
-            onClick={() => setFilter(f.value)}
-            className={`rounded-full border px-4 py-1.5 font-mono text-sm transition-colors ${
-              filter === f.value
-                ? "border-accent bg-accent text-bg"
-                : "border-line text-muted hover:border-muted hover:text-ink"
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <Carousel
+        label="Projects"
+        resetKey={filter}
+        controls={
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter projects">
+            {filters.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                aria-pressed={filter === f.value}
+                onClick={() => setFilter(f.value)}
+                className={`rounded-full border px-4 py-1.5 font-mono text-sm transition-colors ${
+                  filter === f.value
+                    ? "border-accent bg-accent text-bg"
+                    : "border-line text-muted hover:border-muted hover:text-ink"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        }
+      >
         {visible.map((p) => (
-          <ProjectCard key={p.name} project={p} onOpenImages={(images) => setLightbox({ images, index: 0 })} />
+          <li key={p.name} className="shrink-0 snap-start" style={{ width: cardWidth(p) }}>
+            <ProjectCard project={p} onOpenImages={(images) => setLightbox({ images, index: 0 })} />
+          </li>
         ))}
-      </div>
+      </Carousel>
 
       {lightbox && current && (
         <div

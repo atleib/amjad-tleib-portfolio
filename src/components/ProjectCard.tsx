@@ -35,7 +35,7 @@ export function ProjectCard({ project: p, onOpenImages }: Props) {
             alt={cover.alt}
             width={1280}
             height={720}
-            className="aspect-video w-full object-cover transition-opacity hover:opacity-85"
+            className="h-44 w-full object-cover object-top transition-opacity hover:opacity-85"
           />
         </button>
       )}
