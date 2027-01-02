@@ -5,10 +5,12 @@ import { Projects } from "@/components/Projects";
 import type { Project } from "@/data/site";
 
 const projects: Project[] = [
-  { name: "Personal A", category: "personal", display: "link", description: "a", tech: [] },
-  { name: "Work B", category: "work", display: "text", description: "b", tech: [] },
+  { name: "Personal A", icon: "globe", category: "personal", display: "link", summary: "a", description: "Full text A", tech: [] },
+  { name: "Work B", icon: "receipt", category: "work", display: "text", summary: "b", description: "Full text B", tech: [] },
   {
     name: "Personal C",
+    icon: "calendar",
+    summary: "c",
     category: "personal",
     display: "screenshot",
     description: "c",
@@ -34,6 +36,17 @@ describe("Projects", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "All" }));
     expect(screen.getAllByTestId("project-card")).toHaveLength(3);
+  });
+
+  it("opens a project's details, closes with Escape and returns focus", async () => {
+    render(<Projects projects={projects} />);
+    const open = screen.getByRole("button", { name: "Details about Work B" });
+    await userEvent.click(open);
+    expect(screen.getByRole("dialog", { name: "Work B" })).toHaveTextContent("Full text B");
+
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(open).toHaveFocus();
   });
 
   it("opens and closes the screenshot lightbox", async () => {

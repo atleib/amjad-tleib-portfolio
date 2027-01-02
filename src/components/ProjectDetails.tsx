@@ -1,0 +1,95 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import type { Project } from "@/data/site";
+import { LockIcon } from "./icons";
+import { CategoryBadge, ProjectLinks } from "./ProjectParts";
+import { Bullets, Tags } from "./ui";
+
+/** Pop-up with a project's full description. */
+export function ProjectDetails({ project: p, onClose }: { project: Project; onClose: () => void }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+
+  useEffect(() => {
+    close.current = onClose;
+  });
+
+  useEffect(() => {
+    const openedFrom = document.activeElement as HTMLElement | null;
+    const { overflow } = document.body.style;
+    document.body.style.overflow = "hidden";
+    panel.current?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close.current();
+      if (e.key !== "Tab" || !panel.current) return;
+
+      // Keep Tab inside the pop-up.
+      const items = panel.current.querySelectorAll<HTMLElement>("a[href], button");
+      const first = items[0];
+      const last = items[items.length - 1];
+      const at = document.activeElement;
+      if (e.shiftKey && (at === first || at === panel.current)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && at === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+      openedFrom?.focus({ preventScroll: true });
+    };
+  }, []);
+
+  return (
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#030712]/90 p-4 sm:p-8"
+    >
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="project-details-title"
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+        className="relative flex max-h-full w-full max-w-2xl flex-col overflow-y-auto rounded-xl border border-line bg-surface p-6 outline-none sm:p-8"
+      >
+        <button
+          type="button"
+          aria-label="Close"
+          onClick={onClose}
+          className="absolute top-3 right-5 text-3xl leading-none text-muted hover:text-ink"
+        >
+          ×
+        </button>
+
+        <CategoryBadge category={p.category} />
+        <h3 id="project-details-title" className="mt-2.5 pr-8 text-2xl font-semibold">
+          {p.name}
+        </h3>
+        <p className="mt-3 text-muted">{p.description}</p>
+        <Bullets items={p.highlights} />
+        <Tags items={p.tech} />
+
+        {p.note && (
+          <p className="mt-5 flex items-center gap-2 text-sm text-muted italic">
+            <LockIcon className="h-4 w-4 shrink-0 text-work" />
+            <span>{p.note}</span>
+          </p>
+        )}
+        {p.links && (
+          <div className="mt-5 flex gap-4.5">
+            <ProjectLinks links={p.links} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

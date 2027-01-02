@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import type { Project, ProjectCategory, Screenshot } from "@/data/site";
+import { Carousel } from "./Carousel";
 import { ProjectCard } from "./ProjectCard";
+import { ProjectDetails } from "./ProjectDetails";
 import { SectionTitle, container } from "./ui";
 
 type Filter = "all" | ProjectCategory;
@@ -16,6 +18,7 @@ const filters: { value: Filter; label: string }[] = [
 export function Projects({ projects }: { projects: Project[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [lightbox, setLightbox] = useState<{ images: Screenshot[]; index: number } | null>(null);
+  const [details, setDetails] = useState<Project | null>(null);
 
   /** Moves through the open project's images, wrapping around at either end. */
   const step = (by: number) =>
@@ -39,29 +42,41 @@ export function Projects({ projects }: { projects: Project[] }) {
     <section id="projects" className={`${container} pt-20 pb-10`}>
       <SectionTitle index="02">Projects</SectionTitle>
 
-      <div className="mb-7 flex flex-wrap gap-2" role="group" aria-label="Filter projects">
-        {filters.map((f) => (
-          <button
-            key={f.value}
-            type="button"
-            aria-pressed={filter === f.value}
-            onClick={() => setFilter(f.value)}
-            className={`rounded-full border px-4 py-1.5 font-mono text-sm transition-colors ${
-              filter === f.value
-                ? "border-accent bg-accent text-bg"
-                : "border-line text-muted hover:border-muted hover:text-ink"
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <Carousel
+        label="Projects"
+        resetKey={filter}
+        controls={
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter projects">
+            {filters.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                aria-pressed={filter === f.value}
+                onClick={() => setFilter(f.value)}
+                className={`rounded-full border px-4 py-1.5 font-mono text-sm transition-colors ${
+                  filter === f.value
+                    ? "border-accent bg-accent text-bg"
+                    : "border-line text-muted hover:border-muted hover:text-ink"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        }
+      >
         {visible.map((p) => (
-          <ProjectCard key={p.name} project={p} onOpenImages={(images) => setLightbox({ images, index: 0 })} />
+          <li key={p.name} className="w-[85%] shrink-0 snap-start sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]">
+            <ProjectCard
+              project={p}
+              onOpenImages={(images) => setLightbox({ images, index: 0 })}
+              onOpenDetails={() => setDetails(p)}
+            />
+          </li>
         ))}
-      </div>
+      </Carousel>
+
+      {details && <ProjectDetails project={details} onClose={() => setDetails(null)} />}
 
       {lightbox && current && (
         <div
