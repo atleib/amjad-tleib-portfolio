@@ -172,8 +172,8 @@ jobs:
           done
 
   # ------------------------------------------------------------
-  # Uploads the pull request's site to https://pr-<number>.preview.<domain> and
-  # comments the link on the pull request. preview-cleanup.yml removes it on close.
+  # Uploads the pull request's site to https://pr-<number>.preview.<domain>, linked
+  # from "View deployment" on the pull request. preview-cleanup.yml removes it on close.
   preview:
     name: Deploy preview
     needs: infra
@@ -182,9 +182,6 @@ jobs:
     environment:
       name: plan
       url: https://pr-${{ github.event.number }}.${{ needs.infra.outputs.preview_domain }}
-    permissions:
-      contents: read
-      pull-requests: write # to comment the link
     # Shared with preview-cleanup.yml, so an upload and a cleanup never overlap.
     concurrency:
       group: preview-${{ github.event.number }}
@@ -221,13 +218,6 @@ jobs:
 
       - name: Check that it loads
         run: curl --fail --silent --show-error --retry 5 --retry-all-errors --output /dev/null "$URL"
-
-      - name: Comment the link on the pull request
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: >
-          gh pr comment "${{ github.event.number }}" --edit-last --create-if-none
-          --body "**[Open the preview]($URL)** of this pull request (last updated for ${{ github.event.pull_request.head.sha }}). It's deleted when the pull request is merged or closed."
 
   # ------------------------------------------------------------
   deploy:
