@@ -6,7 +6,7 @@ import type { Project } from "@/data/site";
 
 const projects: Project[] = [
   { name: "Personal A", icon: "globe", category: "personal", display: "link", summary: "a", description: "Full text A", tech: [] },
-  { name: "Work B", icon: "receipt", category: "work", display: "text", summary: "b", description: "Full text B", tech: [] },
+  { name: "Work B", icon: "briefcase", category: "work", display: "text", summary: "b", description: "Full text B", tech: [] },
   {
     name: "Personal C",
     icon: "calendar",
@@ -51,8 +51,14 @@ describe("Projects", () => {
 
   it("opens and closes the screenshot lightbox", async () => {
     render(<Projects projects={projects} />);
-    await userEvent.click(screen.getByRole("button", { name: /enlarge screenshots of personal c/i }));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Details about Personal C" }));
+    await userEvent.click(screen.getByRole("button", { name: "Enlarge: Screenshot C1" }));
+    expect(screen.getByRole("dialog", { name: "Screenshot C1" })).toBeInTheDocument();
+
+    // Escape closes the screenshot first, then the details behind it.
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Screenshot C1" })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Personal C" })).toBeInTheDocument();
 
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -60,7 +66,8 @@ describe("Projects", () => {
 
   it("browses a project's screenshots with buttons and arrow keys", async () => {
     render(<Projects projects={projects} />);
-    await userEvent.click(screen.getByRole("button", { name: /enlarge screenshots of personal c/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Details about Personal C" }));
+    await userEvent.click(screen.getByRole("button", { name: "Enlarge: Screenshot C1" }));
     expect(screen.getByRole("dialog", { name: "Screenshot C1" })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Next screenshot" }));

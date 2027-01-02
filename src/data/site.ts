@@ -27,7 +27,7 @@ export interface Screenshot {
 }
 
 /** Shown at the top of cards that have no screenshot. */
-export type ProjectIconName = "calendar" | "delivery" | "globe" | "music" | "receipt";
+export type ProjectIconName = "briefcase" | "calendar" | "globe" | "music";
 
 export interface Project {
   name: string;
@@ -41,7 +41,7 @@ export interface Project {
   highlights?: string[];
   /** Most important first: the card shows the first few, Details shows them all. */
   tech: string[];
-  /** For display: "screenshot". The first one is shown on the card; all can be browsed enlarged. */
+  /** For display: "screenshot". The first one is shown on the card; Details shows them all, click to enlarge. */
   images?: Screenshot[];
   links?: ProjectLinks;
   /** Small note in the Details pop-up of text-only projects, e.g. why there's no code or screenshot */
@@ -180,7 +180,7 @@ export const site: SiteData = {
     },
     {
       name: "Redesign Delivery",
-      icon: "delivery",
+      icon: "briefcase",
       summary:
         "Cut client setup times by 16% by rewriting a legacy payroll delivery setup process with a React UI and RESTful APIs.",
       category: "work",
@@ -198,7 +198,7 @@ export const site: SiteData = {
     },
     {
       name: "Payroll Tax Compliance",
-      icon: "receipt",
+      icon: "briefcase",
       summary:
         "Cut manual intervention by 50% with an automated background job, while leading payroll updates for new federal tax law.",
       category: "work",

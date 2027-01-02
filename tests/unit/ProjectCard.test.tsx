@@ -38,13 +38,14 @@ describe("ProjectCard", () => {
     expect(onOpenDetails).toHaveBeenCalledTimes(1);
   });
 
-  it("shows a clickable screenshot for a screenshot project", async () => {
-    const images = [{ src: "/shot.png", alt: "A screenshot" }];
-    const onOpenImages = vi.fn();
-    render(<ProjectCard project={{ ...base, display: "screenshot", images }} onOpenImages={onOpenImages} />);
-    expect(screen.getByAltText("A screenshot")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /enlarge screenshot/i }));
-    expect(onOpenImages).toHaveBeenCalledWith(images);
+  it("shows the first screenshot for a screenshot project", () => {
+    const images = [
+      { src: "/one.png", alt: "First" },
+      { src: "/two.png", alt: "Second" },
+    ];
+    render(<ProjectCard project={{ ...base, display: "screenshot", images }} />);
+    expect(screen.getByAltText("First")).toBeInTheDocument();
+    expect(screen.queryByAltText("Second")).not.toBeInTheDocument();
   });
 
   it("shows no links or images for a text-only work project", () => {

@@ -67,16 +67,19 @@ export function Projects({ projects }: { projects: Project[] }) {
       >
         {visible.map((p) => (
           <li key={p.name} className="w-[85%] shrink-0 snap-start sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]">
-            <ProjectCard
-              project={p}
-              onOpenImages={(images) => setLightbox({ images, index: 0 })}
-              onOpenDetails={() => setDetails(p)}
-            />
+            <ProjectCard project={p} onOpenDetails={() => setDetails(p)} />
           </li>
         ))}
       </Carousel>
 
-      {details && <ProjectDetails project={details} onClose={() => setDetails(null)} />}
+      {details && (
+        <ProjectDetails
+          project={details}
+          onClose={() => setDetails(null)}
+          onOpenImage={(index) => setLightbox({ images: details.images ?? [], index })}
+          covered={lightbox !== null}
+        />
+      )}
 
       {lightbox && current && (
         <div

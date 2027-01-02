@@ -1,22 +1,20 @@
 import type { Project, ProjectIconName } from "@/data/site";
 import {
+  BriefcaseIcon,
   CalendarIcon,
-  DeliveryIcon,
   ExternalIcon,
   GitHubIcon,
   GlobeIcon,
   MusicIcon,
-  ReceiptIcon,
 } from "./icons";
 
 /** Pieces shared by the project card and its Details pop-up. */
 
 export const projectIcons: Record<ProjectIconName, typeof GlobeIcon> = {
+  briefcase: BriefcaseIcon,
   calendar: CalendarIcon,
-  delivery: DeliveryIcon,
   globe: GlobeIcon,
   music: MusicIcon,
-  receipt: ReceiptIcon,
 };
 
 export function CategoryBadge({ category }: Pick<Project, "category">) {

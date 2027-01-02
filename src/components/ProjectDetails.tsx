@@ -1,18 +1,28 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef } from "react";
 import type { Project } from "@/data/site";
 import { LockIcon } from "./icons";
 import { CategoryBadge, ProjectLinks } from "./ProjectParts";
 import { Bullets, Tags } from "./ui";
 
-/** Pop-up with a project's full description. */
-export function ProjectDetails({ project: p, onClose }: { project: Project; onClose: () => void }) {
+interface Props {
+  project: Project;
+  onClose: () => void;
+  /** Called with the position of the screenshot that was clicked, to enlarge it. */
+  onOpenImage?: (index: number) => void;
+  /** True while an enlarged screenshot is on top, so Escape closes that first. */
+  covered?: boolean;
+}
+
+/** Pop-up with a project's screenshots and full description. */
+export function ProjectDetails({ project: p, onClose, onOpenImage, covered = false }: Props) {
   const panel = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
+  const latest = useRef({ onClose, covered });
 
   useEffect(() => {
-    close.current = onClose;
+    latest.current = { onClose, covered };
   });
 
   useEffect(() => {
@@ -22,7 +32,8 @@ export function ProjectDetails({ project: p, onClose }: { project: Project; onCl
     panel.current?.focus();
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close.current();
+      if (latest.current.covered) return;
+      if (e.key === "Escape") latest.current.onClose();
       if (e.key !== "Tab" || !panel.current) return;
 
       // Keep Tab inside the pop-up.
@@ -74,7 +85,28 @@ export function ProjectDetails({ project: p, onClose }: { project: Project; onCl
         <h3 id="project-details-title" className="mt-2.5 pr-8 text-2xl font-semibold">
           {p.name}
         </h3>
-        <p className="mt-3 text-muted">{p.description}</p>
+        {p.images && (
+          <div className="mt-4 flex h-28 gap-3 sm:h-44">
+            {p.images.map((image, i) => (
+              <button
+                key={image.src}
+                type="button"
+                aria-label={`Enlarge: ${image.alt}`}
+                onClick={() => onOpenImage?.(i)}
+                className="flex-1 cursor-zoom-in overflow-hidden rounded-lg border border-line transition-colors first:flex-2 hover:border-accent"
+              >
+                <Image
+                  src={image.src}
+                  alt={image.alt}
+                  width={1280}
+                  height={720}
+                  className="h-full w-full object-cover"
+                />
+              </button>
+            ))}
+          </div>
+        )}
+        <p className="mt-4 text-muted">{p.description}</p>
         <Bullets items={p.highlights} />
         <Tags items={p.tech} />
 

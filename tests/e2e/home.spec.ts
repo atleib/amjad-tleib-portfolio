@@ -60,11 +60,29 @@ test("shows cards at the same size, with the full text in Details", async ({ pag
   await expect(page.getByRole("dialog")).toBeHidden();
 });
 
-test("opens a screenshot in the lightbox", async ({ page }) => {
-  await page.getByRole("button", { name: /enlarge screenshot/i }).first().click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+test("opens details by clicking anywhere on a card, and enlarges its screenshots", async ({ page }) => {
+  const card = page.getByTestId("project-card").filter({ hasText: "Easy Events" });
+  await card.scrollIntoViewIfNeeded();
+  await card.click({ position: { x: 60, y: 60 } }); // on the image, away from any button
+  const details = page.getByRole("dialog", { name: "Easy Events" });
+  await expect(details).toBeVisible();
+
+  await details.getByRole("button", { name: /^Enlarge/ }).first().click();
+  await expect(page.getByRole("dialog")).toHaveCount(2);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(details).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("links on a card don't open its details", async ({ page }) => {
+  const card = page.getByTestId("project-card").first();
+  const [popup] = await Promise.all([
+    page.waitForEvent("popup"),
+    card.getByRole("link", { name: "Code" }).click(),
+  ]);
+  await popup.close();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("contact form requires fields and reports status", async ({ page }) => {
