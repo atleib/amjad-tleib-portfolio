@@ -92,8 +92,7 @@ export const site: SiteData = {
     "AWS", "Terraform", "Docker", "GitHub Actions",
   ],
 
-  // Uncomment once public/Amjad_Tleib_Resume.docx exists. The Resume button is hidden until then.
-  // resumeUrl: "/Amjad_Tleib_Resume.docx",
+  resumeUrl: "/Amjad_Tleib_Resume.docx",
   profileImage: "/profile.jpg",
 
   experience: [

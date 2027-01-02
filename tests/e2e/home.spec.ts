@@ -11,6 +11,14 @@ test("shows every section", async ({ page }) => {
   }
 });
 
+test("downloads the resume", async ({ page }) => {
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#about").getByRole("link", { name: "Resume" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("Amjad_Tleib_Resume.docx");
+});
+
 test("navigates to a section from the menu", async ({ page, isMobile }) => {
   if (isMobile) await page.getByRole("button", { name: "Toggle menu" }).click();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Projects" }).click();
