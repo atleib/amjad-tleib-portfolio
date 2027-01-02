@@ -13,8 +13,10 @@ const projects: Project[] = [
     display: "screenshot",
     description: "c",
     tech: [],
-    image: "/c.png",
-    imageAlt: "Screenshot C",
+    images: [
+      { src: "/c1.png", alt: "Screenshot C1" },
+      { src: "/c2.png", alt: "Screenshot C2" },
+    ],
   },
 ];
 
@@ -36,10 +38,22 @@ describe("Projects", () => {
 
   it("opens and closes the screenshot lightbox", async () => {
     render(<Projects projects={projects} />);
-    await userEvent.click(screen.getByRole("button", { name: /enlarge screenshot of personal c/i }));
+    await userEvent.click(screen.getByRole("button", { name: /enlarge screenshots of personal c/i }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("browses a project's screenshots with buttons and arrow keys", async () => {
+    render(<Projects projects={projects} />);
+    await userEvent.click(screen.getByRole("button", { name: /enlarge screenshots of personal c/i }));
+    expect(screen.getByRole("dialog", { name: "Screenshot C1" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Next screenshot" }));
+    expect(screen.getByRole("dialog", { name: "Screenshot C2" })).toBeInTheDocument();
+
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByRole("dialog", { name: "Screenshot C1" })).toBeInTheDocument();
   });
 });

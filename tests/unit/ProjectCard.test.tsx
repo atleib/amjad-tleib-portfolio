@@ -21,16 +21,17 @@ describe("ProjectCard", () => {
   });
 
   it("shows a clickable screenshot for a screenshot project", async () => {
-    const onOpenImage = vi.fn();
+    const images = [{ src: "/shot.png", alt: "A screenshot" }];
+    const onOpenImages = vi.fn();
     render(
       <ProjectCard
-        project={{ ...base, display: "screenshot", image: "/shot.png", imageAlt: "A screenshot" }}
-        onOpenImage={onOpenImage}
+        project={{ ...base, display: "screenshot", images }}
+        onOpenImages={onOpenImages}
       />,
     );
     expect(screen.getByAltText("A screenshot")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /enlarge screenshot/i }));
-    expect(onOpenImage).toHaveBeenCalledWith("/shot.png", "A screenshot");
+    expect(onOpenImages).toHaveBeenCalledWith(images);
   });
 
   it("shows only text, a Work badge and the note for a text-only work project", () => {
