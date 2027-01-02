@@ -11,6 +11,14 @@ test("shows every section", async ({ page }) => {
   }
 });
 
+test("downloads the resume", async ({ page }) => {
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#about").getByRole("link", { name: "Resume" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("Amjad_Tleib_Resume.docx");
+});
+
 test("navigates to a section from the menu", async ({ page, isMobile }) => {
   if (isMobile) await page.getByRole("button", { name: "Toggle menu" }).click();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Projects" }).click();
@@ -60,11 +68,47 @@ test("shows cards at the same size, with the full text in Details", async ({ pag
   await expect(page.getByRole("dialog")).toBeHidden();
 });
 
-test("opens a screenshot in the lightbox", async ({ page }) => {
-  await page.getByRole("button", { name: /enlarge screenshot/i }).first().click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+test("opens details by clicking anywhere on a card, and enlarges its screenshots", async ({ page }) => {
+  const card = page.getByTestId("project-card").filter({ hasText: "Easy Events" });
+  await card.scrollIntoViewIfNeeded();
+  await card.click({ position: { x: 60, y: 60 } }); // on the image, away from any button
+  const details = page.getByRole("dialog", { name: "Easy Events" });
+  await expect(details).toBeVisible();
+
+  await details.getByRole("button", { name: /^Enlarge/ }).first().click();
+  await expect(page.getByRole("dialog")).toHaveCount(2);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(details).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("keeps the close button in reach while the details scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 500 }); // short enough to need scrolling
+  await page.getByRole("button", { name: "Details about Portfolio Website" }).click();
+  const details = page.getByRole("dialog");
+  const close = details.getByRole("button", { name: "Close" });
+  const before = await close.boundingBox();
+
+  const scrolled = await details.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop;
+  });
+  expect(scrolled).toBeGreaterThan(0);
+  expect(await close.boundingBox()).toEqual(before);
+
+  await close.click();
+  await expect(details).toBeHidden();
+});
+
+test("links on a card don't open its details", async ({ page }) => {
+  const card = page.getByTestId("project-card").filter({ hasText: "Portfolio Website" });
+  const [popup] = await Promise.all([
+    page.waitForEvent("popup"),
+    card.getByRole("link", { name: "Code" }).click(),
+  ]);
+  await popup.close();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("contact form requires fields and reports status", async ({ page }) => {
