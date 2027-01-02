@@ -1,11 +1,13 @@
 # ------------------------------------------------------------------
-# Pull request previews: https://preview.<domain>
+# Pull request previews: https://pr-<number>.preview.<domain>
 #
-# A second copy of the site hosting (private S3 bucket + CloudFront) that the
-# pipeline uploads each pull request to, so it can be tested before merging.
-# It shows the most recently built pull request.
+# One private S3 bucket + CloudFront distribution shared by every preview. The
+# pipeline uploads each pull request to its own folder (pr-3/, pr-5/, ...) and
+# preview-router.js picks the folder from the hostname, so nothing has to be
+# created in AWS per pull request. Closing a pull request deletes its folder
+# (see .github/workflows/preview-cleanup.yml).
 #
-# The preview uses the live API, so the contact form and visit counter are real.
+# Previews use the live API, so the contact form and visit counter are real.
 # Changes to backend/ or infra/ only take effect after merging.
 # Only created when var.domain_name is set.
 # ------------------------------------------------------------------
@@ -27,6 +29,22 @@ resource "aws_s3_bucket_public_access_block" "preview" {
   block_public_policy     = true
   ignore_public_acls      = true
   restrict_public_buckets = true
+}
+
+# Safety net in case a cleanup run is missed. Re-running a pull request's
+# checks brings its preview back.
+resource "aws_s3_bucket_lifecycle_configuration" "preview" {
+  count  = local.use_domain ? 1 : 0
+  bucket = aws_s3_bucket.preview[0].id
+
+  rule {
+    id     = "expire-old-previews"
+    status = "Enabled"
+    filter {}
+    expiration {
+      days = 30
+    }
+  }
 }
 
 data "aws_iam_policy_document" "preview_bucket" {
@@ -80,7 +98,7 @@ resource "aws_iam_user_policy" "preview_upload" {
 resource "aws_acm_certificate" "preview" {
   count             = local.use_domain ? 1 : 0
   provider          = aws.us_east_1
-  domain_name       = local.preview_domain
+  domain_name       = "*.${local.preview_domain}"
   validation_method = "DNS"
 
   lifecycle {
@@ -88,9 +106,11 @@ resource "aws_acm_certificate" "preview" {
   }
 }
 
+# AWS validates *.preview.<domain> with the same DNS record as preview.<domain>,
+# so the "*." is dropped from the key to keep the existing record in place.
 resource "aws_route53_record" "preview_cert_validation" {
   for_each = local.use_domain ? {
-    for o in aws_acm_certificate.preview[0].domain_validation_options : o.domain_name => o
+    for o in aws_acm_certificate.preview[0].domain_validation_options : trimprefix(o.domain_name, "*.") => o
   } : {}
 
   zone_id         = data.aws_route53_zone.site[0].zone_id
@@ -112,7 +132,7 @@ resource "aws_route53_record" "preview" {
   for_each = local.use_domain ? toset(["A", "AAAA"]) : toset([])
 
   zone_id = data.aws_route53_zone.site[0].zone_id
-  name    = local.preview_domain
+  name    = "*.${local.preview_domain}"
   type    = each.value
 
   alias {
@@ -129,7 +149,21 @@ data "aws_cloudfront_cache_policy" "disabled" {
   name = "Managed-CachingDisabled"
 }
 
-# Keeps the preview out of search results.
+# Passes API requests through unchanged, except for the Host header, which API
+# Gateway needs to be its own.
+data "aws_cloudfront_origin_request_policy" "all_except_host" {
+  name = "Managed-AllViewerExceptHostHeader"
+}
+
+resource "aws_cloudfront_function" "preview_router" {
+  count   = local.use_domain ? 1 : 0
+  name    = "${local.name}-preview-router"
+  runtime = "cloudfront-js-2.0"
+  publish = true
+  code    = file("${path.module}/preview-router.js")
+}
+
+# Keeps previews out of search results.
 resource "aws_cloudfront_response_headers_policy" "preview" {
   count = local.use_domain ? 1 : 0
   name  = "${local.name}-preview"
@@ -150,12 +184,41 @@ resource "aws_cloudfront_distribution" "preview" {
   comment             = "${local.name} pull request preview"
   default_root_object = "index.html"
   price_class         = "PriceClass_100"
-  aliases             = [local.preview_domain]
+  aliases             = ["*.${local.preview_domain}"]
 
   origin {
     origin_id                = "s3-preview"
     domain_name              = aws_s3_bucket.preview[0].bucket_regional_domain_name
     origin_access_control_id = aws_cloudfront_origin_access_control.site.id
+  }
+
+  # The API is served from the preview's own address because API Gateway's CORS
+  # settings can't list every pr-<number> hostname.
+  origin {
+    origin_id   = "api"
+    domain_name = trimprefix(aws_apigatewayv2_api.api.api_endpoint, "https://")
+
+    custom_origin_config {
+      http_port              = 80
+      https_port             = 443
+      origin_protocol_policy = "https-only"
+      origin_ssl_protocols   = ["TLSv1.2"]
+    }
+  }
+
+  ordered_cache_behavior {
+    path_pattern             = "/api/*"
+    target_origin_id         = "api"
+    viewer_protocol_policy   = "https-only"
+    allowed_methods          = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+    cached_methods           = ["GET", "HEAD"]
+    cache_policy_id          = data.aws_cloudfront_cache_policy.disabled.id
+    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_except_host.id
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.preview_router[0].arn
+    }
   }
 
   default_cache_behavior {
@@ -168,10 +231,11 @@ resource "aws_cloudfront_distribution" "preview" {
 
     function_association {
       event_type   = "viewer-request"
-      function_arn = aws_cloudfront_function.rewrite_index.arn
+      function_arn = aws_cloudfront_function.preview_router[0].arn
     }
   }
 
+  # Shared by all previews: each upload refreshes the copy at the bucket root.
   custom_error_response {
     error_code            = 403
     response_code         = 404
