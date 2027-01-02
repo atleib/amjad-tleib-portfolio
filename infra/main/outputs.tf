@@ -18,9 +18,9 @@ output "api_url" {
   value       = aws_apigatewayv2_api.api.api_endpoint
 }
 
-output "preview_url" {
-  description = "Where pull requests are previewed. Empty when there's no custom domain."
-  value       = local.use_domain ? "https://${local.preview_domain}" : ""
+output "preview_domain" {
+  description = "Pull requests are previewed at pr-<number>.<this>. Empty when there's no custom domain."
+  value       = local.use_domain ? local.preview_domain : ""
 }
 
 output "preview_bucket" {
