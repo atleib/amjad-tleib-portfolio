@@ -49,6 +49,17 @@ test("slides through the projects", async ({ page }) => {
   await expect(cards.first()).toBeInViewport();
 });
 
+test("shows cards at the same size, with the full text in Details", async ({ page }) => {
+  const cards = page.getByTestId("project-card");
+  const sizes = await cards.evaluateAll((els) => els.map((e) => `${e.clientWidth}x${e.clientHeight}`));
+  expect(new Set(sizes.map((s) => s.split("x")[1])).size).toBe(1);
+
+  await cards.first().getByRole("button", { name: /^Details about/ }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
 test("opens a screenshot in the lightbox", async ({ page }) => {
   await page.getByRole("button", { name: /enlarge screenshot/i }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible();

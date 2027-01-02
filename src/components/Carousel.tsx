@@ -18,7 +18,7 @@ const arrow =
 
 /**
  * A single row that slides sideways by arrow, swipe, trackpad or keyboard.
- * Slides keep their own width and height.
+ * Slides set their own width and stretch to the same height.
  */
 export function Carousel({ label, controls, resetKey, children }: Props) {
   const row = useRef<HTMLUListElement>(null);
@@ -71,7 +71,7 @@ export function Carousel({ label, controls, resetKey, children }: Props) {
         onScroll={update}
         aria-label={label}
         tabIndex={0}
-        className="relative flex snap-x snap-mandatory items-start gap-6 overflow-x-auto scroll-smooth py-2 [scrollbar-width:none] motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden"
+        className="relative flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth py-2 [scrollbar-width:none] motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden"
       >
         {children}
       </ul>

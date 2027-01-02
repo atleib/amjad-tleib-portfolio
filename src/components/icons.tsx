@@ -50,3 +50,38 @@ export const PinIcon = ({ className = "h-5 w-5" }: IconProps) => (
     <circle {...stroke} cx="12" cy="10" r="2.5" />
   </svg>
 );
+
+export const CalendarIcon = ({ className = "h-5 w-5" }: IconProps) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <path {...stroke} d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" />
+  </svg>
+);
+
+export const DeliveryIcon = ({ className = "h-5 w-5" }: IconProps) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <path {...stroke} d="M3 6h11v11H3zM14 10h4l3 3.5V17h-7z" />
+    <circle {...stroke} cx="7" cy="18" r="2" />
+    <circle {...stroke} cx="17" cy="18" r="2" />
+  </svg>
+);
+
+export const GlobeIcon = ({ className = "h-5 w-5" }: IconProps) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <circle {...stroke} cx="12" cy="12" r="9" />
+    <path {...stroke} d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18" />
+  </svg>
+);
+
+export const MusicIcon = ({ className = "h-5 w-5" }: IconProps) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <path {...stroke} d="M9 18V6l11-2v12" />
+    <circle {...stroke} cx="6.5" cy="18" r="2.5" />
+    <circle {...stroke} cx="17.5" cy="16" r="2.5" />
+  </svg>
+);
+
+export const ReceiptIcon = ({ className = "h-5 w-5" }: IconProps) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <path {...stroke} d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM9 8h6M9 12h6" />
+  </svg>
+);

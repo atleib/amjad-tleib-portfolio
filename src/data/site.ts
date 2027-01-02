@@ -26,17 +26,25 @@ export interface Screenshot {
   alt: string;
 }
 
+/** Shown at the top of cards that have no screenshot. */
+export type ProjectIconName = "calendar" | "delivery" | "globe" | "music" | "receipt";
+
 export interface Project {
   name: string;
+  icon: ProjectIconName;
+  /** Shown on the card. Keep it under about 130 characters so every card fits. */
+  summary: string;
   category: ProjectCategory;
   display: ProjectDisplay;
+  /** The full description and highlights are shown in the Details pop-up. */
   description: string;
-  tech: string[];
   highlights?: string[];
+  /** Most important first: the card shows the first few, Details shows them all. */
+  tech: string[];
   /** For display: "screenshot". The first one is shown on the card; all can be browsed enlarged. */
   images?: Screenshot[];
   links?: ProjectLinks;
-  /** Small note under text-only cards, e.g. why there's no code or screenshot */
+  /** Small note in the Details pop-up of text-only projects, e.g. why there's no code or screenshot */
   note?: string;
 }
 
@@ -110,6 +118,9 @@ export const site: SiteData = {
   projects: [
     {
       name: "Portfolio Website",
+      icon: "globe",
+      summary:
+        "This site: a static Next.js app with a serverless AWS backend, built with Terraform and deployed by GitHub Actions.",
       category: "personal",
       display: "link",
       description:
@@ -131,6 +142,9 @@ export const site: SiteData = {
     },
     {
       name: "Easy Events",
+      icon: "calendar",
+      summary:
+        "A calendar app with a Spring Boot API, an installable Angular web app and a JavaFX desktop client, running on AWS.",
       category: "personal",
       display: "screenshot",
       description:
@@ -152,6 +166,9 @@ export const site: SiteData = {
     },
     {
       name: "Spotify Playlist Analytics",
+      icon: "music",
+      summary:
+        "A Python web service that analyzes a user's Spotify playlists with Apache Spark map/reduce operations.",
       category: "personal",
       display: "link",
       description:
@@ -163,6 +180,9 @@ export const site: SiteData = {
     },
     {
       name: "Redesign Delivery",
+      icon: "delivery",
+      summary:
+        "Cut client setup times by 16% by rewriting a legacy payroll delivery setup process with a React UI and RESTful APIs.",
       category: "work",
       display: "text",
       description:
@@ -178,6 +198,9 @@ export const site: SiteData = {
     },
     {
       name: "Payroll Tax Compliance",
+      icon: "receipt",
+      summary:
+        "Cut manual intervention by 50% with an automated background job, while leading payroll updates for new federal tax law.",
       category: "work",
       display: "text",
       description:

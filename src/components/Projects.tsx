@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { Project, ProjectCategory, Screenshot } from "@/data/site";
 import { Carousel } from "./Carousel";
 import { ProjectCard } from "./ProjectCard";
+import { ProjectDetails } from "./ProjectDetails";
 import { SectionTitle, container } from "./ui";
 
 type Filter = "all" | ProjectCategory;
@@ -14,17 +15,10 @@ const filters: { value: Filter; label: string }[] = [
   { value: "work", label: "Work" },
 ];
 
-/** Projects with more content get wider cards, so the cards end up closer in height. */
-function cardWidth({ description, highlights = [], display }: Project) {
-  const characters = [description, ...highlights].join("").length;
-  const screenshot = display === "screenshot" ? 5 : 0;
-  const rem = Math.min(36, Math.max(20, 14 + characters / 32 + screenshot));
-  return `min(85vw, ${rem.toFixed(1)}rem)`;
-}
-
 export function Projects({ projects }: { projects: Project[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [lightbox, setLightbox] = useState<{ images: Screenshot[]; index: number } | null>(null);
+  const [details, setDetails] = useState<Project | null>(null);
 
   /** Moves through the open project's images, wrapping around at either end. */
   const step = (by: number) =>
@@ -72,11 +66,17 @@ export function Projects({ projects }: { projects: Project[] }) {
         }
       >
         {visible.map((p) => (
-          <li key={p.name} className="shrink-0 snap-start" style={{ width: cardWidth(p) }}>
-            <ProjectCard project={p} onOpenImages={(images) => setLightbox({ images, index: 0 })} />
+          <li key={p.name} className="w-[85%] shrink-0 snap-start sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]">
+            <ProjectCard
+              project={p}
+              onOpenImages={(images) => setLightbox({ images, index: 0 })}
+              onOpenDetails={() => setDetails(p)}
+            />
           </li>
         ))}
       </Carousel>
+
+      {details && <ProjectDetails project={details} onClose={() => setDetails(null)} />}
 
       {lightbox && current && (
         <div
