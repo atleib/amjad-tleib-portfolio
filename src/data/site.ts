@@ -117,6 +117,39 @@ export const site: SiteData = {
 
   projects: [
     {
+      name: "Redesign Delivery",
+      icon: "briefcase",
+      summary:
+        "Cut client setup times by 16% by rewriting a legacy payroll delivery setup process with a React UI and RESTful APIs.",
+      category: "work",
+      display: "text",
+      description:
+	  	"Modernized a legacy PHP application with a React UI and refactored business workflows into a reusable, maintainable component architecture, that would be used by specialists for client setups. " + 
+		"Engineered RESTful APIs and system integrations that improved data exchange between internal applications.",
+      highlights: [
+        "Reduced setup times by 16% and increased operational efficiency for client onboarding by designing and implementing a rewrite of the client delivery setup process.",
+        "Redesigned and consolidated legacy large-scale relational schemas for a 500K+ record paycheck delivery system, establishing a cleaner data model for future scaling.",
+		"Gradually rolled out the feature to thousands of clients through a feature flag system, while still maintaining the legacy functionality.",
+      ],
+      tech: ["PHP", "React", "MySQL"],
+      note: "Internal project. Code and screenshots aren't public.",
+    },
+    {
+      name: "Payroll Tax Compliance",
+      icon: "briefcase",
+      summary:
+        "Cut manual intervention by 50% with an automated background job, while leading payroll updates for new federal tax law.",
+      category: "work",
+      display: "text",
+      description:
+        "Led development of payroll compliance enhancements for new federal tax legislation, implementing functionality across React-based applications and legacy platforms.",
+      highlights: [
+        "Reduced manual intervention by 50% by building an asynchronous background job that evaluated earnings configurations and automatically updated eligibility statuses based on the newly added fields, ensuring payroll accuracy for thousands of clients.",
+      ],
+      tech: ["React", "PHP"],
+      note: "Internal project. Code and screenshots aren't public.",
+    },
+    {
       name: "Portfolio Website",
       icon: "globe",
       summary:
@@ -177,39 +210,6 @@ export const site: SiteData = {
       links: {
         github: "https://github.com/atleib/spotify_project",
       },
-    },
-    {
-      name: "Redesign Delivery",
-      icon: "briefcase",
-      summary:
-        "Cut client setup times by 16% by rewriting a legacy payroll delivery setup process with a React UI and RESTful APIs.",
-      category: "work",
-      display: "text",
-      description:
-	  	"Modernized a legacy PHP application with a React UI and refactored business workflows into a reusable, maintainable component architecture, that would be used by specialists for client setups. " + 
-		"Engineered RESTful APIs and system integrations that improved data exchange between internal applications.",
-      highlights: [
-        "Reduced setup times by 16% and increased operational efficiency for client onboarding by designing and implementing a rewrite of the client delivery setup process.",
-        "Redesigned and consolidated legacy large-scale relational schemas for a 500K+ record paycheck delivery system, establishing a cleaner data model for future scaling.",
-		"Gradually rolled out the feature to thousands of clients through a feature flag system, while still maintaining the legacy functionality.",
-      ],
-      tech: ["PHP", "React", "MySQL"],
-      note: "Internal project. Code and screenshots aren't public.",
-    },
-    {
-      name: "Payroll Tax Compliance",
-      icon: "briefcase",
-      summary:
-        "Cut manual intervention by 50% with an automated background job, while leading payroll updates for new federal tax law.",
-      category: "work",
-      display: "text",
-      description:
-        "Led development of payroll compliance enhancements for new federal tax legislation, implementing functionality across React-based applications and legacy platforms.",
-      highlights: [
-        "Reduced manual intervention by 50% by building an asynchronous background job that evaluated earnings configurations and automatically updated eligibility statuses based on the newly added fields, ensuring payroll accuracy for thousands of clients.",
-      ],
-      tech: ["React", "PHP"],
-      note: "Internal project. Code and screenshots aren't public.",
     },
   ],
 

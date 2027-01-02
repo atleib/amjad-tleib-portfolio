@@ -94,7 +94,7 @@ test("keeps the close button in reach while the details scroll", async ({ page }
 });
 
 test("links on a card don't open its details", async ({ page }) => {
-  const card = page.getByTestId("project-card").first();
+  const card = page.getByTestId("project-card").filter({ hasText: "Portfolio Website" });
   const [popup] = await Promise.all([
     page.waitForEvent("popup"),
     card.getByRole("link", { name: "Code" }).click(),
