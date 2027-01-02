@@ -153,7 +153,6 @@ locals {
   site_origins = compact([
     "https://${aws_cloudfront_distribution.site.domain_name}",
     local.use_domain ? "https://${var.domain_name}" : "",
-    local.use_domain ? "https://${local.preview_domain}" : "",
   ])
 }
 

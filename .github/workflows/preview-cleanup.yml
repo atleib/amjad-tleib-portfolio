@@ -1,0 +1,29 @@
+name: Preview cleanup
+
+# Deletes a pull request's preview site when it's merged or closed.
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  cleanup:
+    name: Delete preview
+    runs-on: ubuntu-latest
+    environment: plan
+    # Shared with pipeline.yml, so an upload and a cleanup never overlap.
+    concurrency:
+      group: preview-${{ github.event.number }}
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Delete the preview files
+        run: |
+          account=$(aws sts get-caller-identity --query Account --output text)
+          aws s3 rm "s3://amjad-portfolio-preview-$account/pr-${{ github.event.number }}/" --recursive
